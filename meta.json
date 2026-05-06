@@ -1,0 +1,34 @@
+{
+  "features": [
+    "Pregnancies",
+    "Glucose",
+    "BloodPressure",
+    "SkinThickness",
+    "Insulin",
+    "BMI",
+    "DiabetesPedigreeFunction",
+    "Age"
+  ],
+  "medians": {
+    "Pregnancies": 3.0,
+    "Glucose": 117.0,
+    "BloodPressure": 72.0,
+    "SkinThickness": 29.0,
+    "Insulin": 125.0,
+    "BMI": 32.3,
+    "DiabetesPedigreeFunction": 0.3725,
+    "Age": 29.0
+  },
+  "metrics": {
+    "logistic_regression": {
+      "accuracy": 0.708,
+      "precision": 0.6,
+      "recall": 0.5
+    },
+    "random_forest": {
+      "accuracy": 0.74,
+      "precision": 0.652,
+      "recall": 0.556
+    }
+  }
+}

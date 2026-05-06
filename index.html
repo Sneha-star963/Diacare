@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>DiaCare — Diabetes Risk Check</title>
+
+  <!-- Google Fonts: Lora (headings), Nunito (body), DM Mono (numbers) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Nunito:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=9" />
+</head>
+<body>
+
+<!-- ============================================================= -->
+<!-- STEP 1 — HERO                                                  -->
+<!-- ============================================================= -->
+<section class="hero" id="hero">
+  <div class="hero-inner">
+    <span class="brand-tag">DiaCare</span>
+    <h1>Could you be at risk for diabetes?</h1>
+    <p class="lead">
+      Answer 5 simple questions. No lab tests needed.<br/>
+      Takes under a minute.
+    </p>
+    <button class="btn btn-primary btn-lg" id="startBtn">Check my risk →</button>
+    <p class="fine">Free · Private · No data stored</p>
+  </div>
+</section>
+
+<main class="container" id="flow" hidden>
+
+  <!-- ============================================================= -->
+  <!-- STEP 2 — MODE                                                  -->
+  <!-- ============================================================= -->
+  <section class="card" id="step-mode">
+    <h2 class="card-title">Who is this check for?</h2>
+    <div class="choice-grid two">
+      <button class="choice" data-mode="adult">
+        <span class="choice-title">Adult</span>
+        <span class="choice-sub">Age 18 and above</span>
+      </button>
+      <button class="choice" data-mode="child">
+        <span class="choice-title">Child</span>
+        <span class="choice-sub">Below 18</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ============================================================= -->
+  <!-- STEP 3 — GENDER                                                -->
+  <!-- ============================================================= -->
+  <section class="card" id="step-gender" hidden>
+    <h2 class="card-title">What is your biological sex?</h2>
+    <p class="card-sub">This affects which fields are shown.</p>
+    <div class="choice-grid two">
+      <button class="choice" data-gender="male">
+        <span class="choice-title">Male</span>
+        <span class="choice-sub">♂</span>
+      </button>
+      <button class="choice choice-purple" data-gender="female">
+        <span class="choice-title">Female</span>
+        <span class="choice-sub">♀</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ============================================================= -->
+  <!-- STEP 4 — HEALTH FORM                                           -->
+  <!-- ============================================================= -->
+  <section class="card" id="step-form" hidden>
+    <h2 class="card-title">Your health details</h2>
+    <p class="card-sub">Use values from a recent health checkup.</p>
+
+    <form id="predictForm" class="form-grid" novalidate>
+
+      <!-- Glucose -->
+      <label class="field" data-field="glucose">
+        <span class="lbl">
+          Glucose Level
+          <a href="#" class="lbl-link" id="openGlucose">(don't know? estimate it)</a>
+          <span class="est-badge" id="glucoseEstBadge" hidden>Estimated from risk score</span>
+        </span>
+        <input type="number" id="Glucose" step="0.1" min="0" placeholder="e.g. 95" />
+        <span class="hint">Fasting blood sugar (mg/dL)</span>
+      </label>
+
+      <!-- Blood Pressure -->
+      <label class="field" data-field="bp">
+        <span class="lbl">Blood Pressure</span>
+        <input type="number" id="BloodPressure" step="0.1" min="0" placeholder="e.g. 78" />
+        <span class="hint">Diastolic reading (mm Hg) — the lower number</span>
+      </label>
+
+      <!-- BMI -->
+      <label class="field" data-field="bmi">
+        <span class="lbl">
+          BMI
+          <a href="#" class="lbl-link" id="openBmi">(don't know? calculate it)</a>
+        </span>
+        <input type="number" id="BMI" step="0.1" min="0" placeholder="e.g. 24.5" />
+        <span class="hint">Body mass index (kg/m²)</span>
+      </label>
+
+      <!-- Age -->
+      <label class="field" data-field="age">
+        <span class="lbl">Age</span>
+        <input type="number" id="Age" min="0" max="120" placeholder="e.g. 32" />
+        <span class="hint">Your age in years</span>
+      </label>
+
+      <!-- Pregnancies (female only) -->
+      <label class="field" data-field="pregnancies" id="pregField" hidden>
+        <span class="lbl">Pregnancies</span>
+        <input type="number" id="Pregnancies" min="0" placeholder="0" />
+        <span class="hint">Number of pregnancies (enter 0 if none)</span>
+      </label>
+
+      <!-- Family history -->
+      <div class="field full" data-field="familyHistory">
+        <span class="lbl">Does anyone in your immediate family have diabetes?</span>
+        <span class="hint">Parent or sibling with Type 2 diabetes.</span>
+        <div class="pill-group" id="familyHistoryGroup">
+          <button type="button" class="pill pill-green" data-fh="no">No / Not sure</button>
+          <button type="button" class="pill pill-red" data-fh="yes">Yes</button>
+        </div>
+      </div>
+
+      <!-- ================= GLUCOSE RISK ESTIMATOR (collapsible) === -->
+      <div class="panel panel-teal full" id="glucosePanel" hidden>
+        <div class="panel-head">
+          <h3>Estimate your glucose risk</h3>
+          <button type="button" class="icon-x" data-close="#glucosePanel">✕</button>
+        </div>
+        <p class="panel-sub">
+          Answer these questions to get your glucose risk score.
+          This helps identify if you may need a blood test.
+        </p>
+
+        <div class="sub-grid">
+          <!-- 1. Waist -->
+          <label class="field">
+            <span class="lbl">What is your waist size?</span>
+            <div class="unit-toggle" id="waistUnitToggle">
+              <button type="button" class="unit active" data-wu="cm">cm</button>
+              <button type="button" class="unit" data-wu="in">inches</button>
+            </div>
+            <input type="number" id="waist" min="0" placeholder="e.g. 85" />
+            <span class="hint">Measure around your belly button</span>
+          </label>
+
+          <!-- 2. Activity -->
+          <div class="field">
+            <span class="lbl">How physically active are you?</span>
+            <div class="pill-col" data-group="activity">
+              <button type="button" class="pill" data-v="active">Active — Exercise or walk daily</button>
+              <button type="button" class="pill" data-v="sometimes">Sometimes — A few times a week</button>
+              <button type="button" class="pill" data-v="rarely">Rarely — Mostly sitting</button>
+            </div>
+          </div>
+
+          <!-- 3. Diet -->
+          <div class="field">
+            <span class="lbl">How would you describe your daily diet?</span>
+            <div class="pill-col" data-group="diet">
+              <button type="button" class="pill" data-v="healthy">Healthy — Mostly vegetables, less sugar</button>
+              <button type="button" class="pill" data-v="mixed">Mixed — Sometimes healthy, sometimes not</button>
+              <button type="button" class="pill" data-v="unhealthy">Unhealthy — Mostly processed food, sugary drinks</button>
+            </div>
+          </div>
+
+          <!-- 4. Sleep -->
+          <label class="field">
+            <span class="lbl">How many hours do you sleep per night?</span>
+            <input type="number" id="sleep" min="4" max="12" step="0.5" placeholder="e.g. 7" />
+          </label>
+
+          <!-- 5. BP history -->
+          <div class="field">
+            <span class="lbl">Have you ever been told you have high blood pressure?</span>
+            <div class="pill-group" data-group="bpHist">
+              <button type="button" class="pill" data-v="yes">Yes</button>
+              <button type="button" class="pill" data-v="no">No</button>
+            </div>
+          </div>
+
+          <!-- 6. Smoking -->
+          <div class="field">
+            <span class="lbl">Do you smoke?</span>
+            <div class="pill-group" data-group="smoking">
+              <button type="button" class="pill" data-v="yes">Yes</button>
+              <button type="button" class="pill" data-v="no">No</button>
+            </div>
+          </div>
+
+          <!-- 7. Thirst (key diabetes symptom) -->
+          <div class="field">
+            <span class="lbl">Do you feel very thirsty often?</span>
+            <span class="hint">Feeling unusually thirsty even after drinking water</span>
+            <div class="pill-group" data-group="thirst">
+              <button type="button" class="pill" data-v="yes">Yes</button>
+              <button type="button" class="pill" data-v="no">No</button>
+            </div>
+          </div>
+
+          <!-- 8. Urination (key diabetes symptom) -->
+          <div class="field">
+            <span class="lbl">Do you urinate more frequently than usual?</span>
+            <span class="hint">Going to the toilet 6 or more times a day</span>
+            <div class="pill-group" data-group="urination">
+              <button type="button" class="pill" data-v="yes">Yes</button>
+              <button type="button" class="pill" data-v="no">No</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="est-result" id="estResult" hidden>
+          <div class="score-badge" id="scoreBadge">—</div>
+          <p class="score-msg" id="scoreMsg">—</p>
+          <div class="notice notice-red" id="classicSymptomsNotice" hidden>
+            Frequent thirst and urination together are the two most classic
+            symptoms of diabetes. Please see a doctor and get a blood glucose
+            test done as soon as possible.
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="useEstimate">Use this risk score →</button>
+        </div>
+
+        <p class="disclaimer">
+          We do not directly measure glucose. Instead we estimate a risk profile
+          using lifestyle and symptom data, which helps identify people who may
+          need further testing. This is <strong>NOT</strong> a substitute for a
+          fasting blood glucose test. Visit any clinic or pharmacy for an
+          accurate reading.
+        </p>
+      </div>
+
+      <!-- ================= BMI CALCULATOR (collapsible) =========== -->
+      <div class="panel panel-teal full" id="bmiPanel" hidden>
+        <div class="panel-head">
+          <h3>Calculate your BMI</h3>
+          <button type="button" class="icon-x" data-close="#bmiPanel">✕</button>
+        </div>
+
+        <div class="unit-toggle" id="bmiUnitToggle">
+          <button type="button" class="unit active" data-bu="metric">Metric (kg / cm)</button>
+          <button type="button" class="unit" data-bu="imperial">Imperial (lbs / ft + in)</button>
+        </div>
+
+        <div class="sub-grid" id="bmiMetric">
+          <label class="field">
+            <span class="lbl">Weight (kg)</span>
+            <input type="number" id="bmiKg" min="0" step="0.1" placeholder="e.g. 68" />
+          </label>
+          <label class="field">
+            <span class="lbl">Height (cm)</span>
+            <input type="number" id="bmiCm" min="0" step="0.1" placeholder="e.g. 170" />
+          </label>
+        </div>
+
+        <div class="sub-grid" id="bmiImperial" hidden>
+          <label class="field">
+            <span class="lbl">Weight (lbs)</span>
+            <input type="number" id="bmiLbs" min="0" step="0.1" placeholder="e.g. 150" />
+          </label>
+          <label class="field">
+            <span class="lbl">Height (ft)</span>
+            <input type="number" id="bmiFt" min="0" step="1" placeholder="e.g. 5" />
+          </label>
+          <label class="field">
+            <span class="lbl">Height (in)</span>
+            <input type="number" id="bmiIn" min="0" max="11" step="1" placeholder="e.g. 8" />
+          </label>
+        </div>
+
+        <div class="est-result" id="bmiResult" hidden>
+          <div class="est-number"><span id="bmiValue">—</span></div>
+          <div class="est-cat" id="bmiCategory">—</div>
+          <button type="button" class="btn btn-primary btn-sm" id="useBmi">Use this BMI →</button>
+        </div>
+      </div>
+
+      <!-- ================= OPTIONAL LAB VALUES ==================== -->
+      <details class="optional full" id="optional">
+        <summary>Have lab values? These improve accuracy (optional)</summary>
+        <p class="card-sub">
+          Leave blank if you don't have these. We fill them automatically with dataset averages.
+        </p>
+        <div class="sub-grid">
+          <label class="field">
+            <span class="lbl">
+              Insulin <span class="opt-badge">optional</span>
+            </span>
+            <input type="number" id="Insulin" min="0" step="0.1" placeholder="e.g. 80" />
+            <span class="hint">2-hour serum insulin from a lab report (mu U/ml)</span>
+          </label>
+          <label class="field">
+            <span class="lbl">
+              Skin Thickness <span class="opt-badge">optional</span>
+            </span>
+            <input type="number" id="SkinThickness" min="0" step="0.1" placeholder="e.g. 20" />
+            <span class="hint">Triceps skinfold measurement (mm)</span>
+          </label>
+        </div>
+      </details>
+
+      <!-- ================= SUBMIT =================================== -->
+      <div class="full">
+        <button type="submit" class="btn btn-primary btn-block" id="submitBtn">
+          <span class="btn-label">Check my risk</span>
+          <span class="spinner" hidden></span>
+        </button>
+        <p class="fine center">Your data is never stored or sent to anyone.</p>
+      </div>
+    </form>
+  </section>
+
+  <!-- ============================================================= -->
+  <!-- STEP 5 — RESULT (minimal)                                      -->
+  <!-- ============================================================= -->
+  <section class="card result-simple" id="step-result" hidden>
+    <div class="big-badge" id="riskBadge">—</div>
+    <p class="big-msg" id="resultMsg">—</p>
+
+    <div class="notice notice-amber disclaimer-box">
+      This is a screening tool, not a diagnosis.
+      Please consult a doctor for proper evaluation.
+    </div>
+
+    <button type="button" class="btn btn-primary btn-block" id="againBtn">Check again</button>
+
+    <p class="model-footer">Assessed by Logistic Regression model</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <small>DiaCare · screening tool only · not a medical diagnosis</small>
+</footer>
+
+<script src="{{ url_for('static', filename='script.js') }}?v=9"></script>
+</body>
+</html>
